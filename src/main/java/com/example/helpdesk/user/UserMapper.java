@@ -1,5 +1,6 @@
-package com.example.helpdesk;
+package com.example.helpdesk.user;
 
+import com.example.helpdesk.user.dto.UserResponse;
 import org.springframework.stereotype.Component;
 
 @Component

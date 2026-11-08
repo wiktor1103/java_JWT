@@ -1,4 +1,4 @@
-package com.example.helpdesk;
+package com.example.helpdesk.user;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

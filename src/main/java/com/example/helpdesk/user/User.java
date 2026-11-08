@@ -1,4 +1,4 @@
-package com.example.helpdesk;
+package com.example.helpdesk.user;
 
 
 import jakarta.persistence.*;

@@ -1,5 +1,8 @@
-package com.example.helpdesk;
+package com.example.helpdesk.user;
 
+import com.example.helpdesk.user.dto.CreateUserRequest;
+import com.example.helpdesk.user.dto.UpdateUserRequest;
+import com.example.helpdesk.user.dto.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
