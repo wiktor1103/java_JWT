@@ -1,6 +1,8 @@
 package com.example.helpdesk.common.exception;
 
 import com.example.helpdesk.user.UserNotFoundException;
+import com.example.helpdesk.user.UsernameAlreadyExistsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -36,4 +38,15 @@ public class GlobalExceptionHandler {
     }
 
 
+    @ExceptionHandler(UsernameAlreadyExistsException.class)
+    ResponseEntity<ErrorResponse> handleUsernameTaken(UsernameAlreadyExistsException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(exception.getMessage()));
+    }
+
+    // Złe dane logowania w /api/auth/login. Celowo jeden ogólny komunikat:
+    // nie zdradzamy, czy istnieje taki użytkownik.
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException exception) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("Nieprawidłowa nazwa użytkownika lub hasło"));
+    }
 }
