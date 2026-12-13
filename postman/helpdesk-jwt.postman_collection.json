@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "Helpdesk JWT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Testy uwierzytelniania JWT. Uruchom po kolei (Run collection)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "username",
+      "value": "jan"
+    },
+    {
+      "key": "password",
+      "value": "haslo1234"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Rejestracja",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        },
+        "description": "Publiczny endpoint. Hasło jest hashowane BCryptem. Drugie wywołanie zwróci 409.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Rola USER\", () => pm.expect(pm.response.json().role).to.eql(\"USER\"));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Unikalna nazwa przy każdym uruchomieniu, żeby rejestracja nie kończyła się 409.",
+              "pm.collectionVariables.set(\"username\", \"jan_\" + Date.now());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Logowanie - złe hasło",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"zle-haslo\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Format ErrorResponse\", () => pm.expect(pm.response.json()).to.have.property(\"message\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Logowanie - OK (zapisuje token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "const t = pm.response.json().token;",
+              "pm.test(\"Jest token\", () => pm.expect(t).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"token\", t);",
+              "const p = JSON.parse(atob(t.split(\".\")[1].replace(/-/g,\"+\").replace(/_/g,\"/\")));",
+              "console.log(\"Payload tokenu:\", p);",
+              "pm.test(\"Rola w tokenie\", () => pm.expect(p.role).to.eql(\"USER\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. GET /users bez tokenu -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Format ErrorResponse\", () => pm.expect(pm.response.json()).to.have.property(\"message\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. GET /users z tokenem -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. GET /users z podrobionym tokenem -> 401",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "description": "Pre-request podmienia rolę w payloadzie na ADMIN bez zmiany podpisu."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Format ErrorResponse\", () => pm.expect(pm.response.json()).to.have.property(\"message\"));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const [h, p, s] = pm.collectionVariables.get(\"token\").split(\".\");",
+              "const payload = JSON.parse(atob(p.replace(/-/g,\"+\").replace(/_/g,\"/\")));",
+              "payload.role = \"ADMIN\";",
+              "const forged = btoa(JSON.stringify(payload)).replace(/\\+/g,\"-\").replace(/\\//g,\"_\").replace(/=+$/,\"\");",
+              "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + [h, forged, s].join(\".\")});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. DELETE /users/1 jako USER -> 403",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "1"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Format ErrorResponse\", () => pm.expect(pm.response.json()).to.have.property(\"message\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Token wygasły -> 401",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "description": "Uruchom aplikację z JWT_EXPIRATION=30s, zaloguj się (krok 3), odczekaj 30 s i wyślij."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Token wygasł\", () => pm.expect(pm.response.json().message).to.eql(\"Token wygasł\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

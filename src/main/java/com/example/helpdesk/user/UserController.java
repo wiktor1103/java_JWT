@@ -23,7 +23,7 @@ public class UserController {
 
     @PostMapping("/users")
     public UserResponse createUser(@RequestBody @Valid CreateUserRequest request) {
-        User savedUser = userService.createUser(request.username(), request.email());
+        User savedUser = userService.createUser(request.username(), request.email(), request.password());
         return userMapper.toResponse(savedUser);
     }
 
