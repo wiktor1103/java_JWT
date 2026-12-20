@@ -3,7 +3,10 @@
 ## Uruchomienie
 
 ```bash
-export DB_PASSWORD=...                      # jak dotąd
+# Wszystkie zmienne są opisane w pliku .env.example (skopiuj go jako .env i uzupełnij).
+export DB_URL=jdbc:postgresql://localhost:5432/helpdesk   # opcjonalnie, to jest wartość domyślna
+export DB_USERNAME=postgres                 # opcjonalnie, domyślnie postgres
+export DB_PASSWORD=...
 export JWT_SECRET='min-32-znaki-losowego-tekstu-tylko-dla-ciebie'
 export JWT_EXPIRATION=1h                    # opcjonalnie, domyślnie 1h (np. 30s do testu wygaśnięcia)
 ./mvnw spring-boot:run

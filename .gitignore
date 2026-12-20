@@ -38,3 +38,6 @@ build/
 !.env.example
 *.log
 .run/
+### System files ###
+.DS_Store
+Thumbs.db
